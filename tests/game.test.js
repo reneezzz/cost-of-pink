@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARD, CARDS, FINISH } from '../game-data.js';
 import { createGame, destination, rollTurn, revealCard, settleCard, exchangeRoles, nextTurn, isValidSave } from '../game-engine.js';
+import { total, transact, walletFor } from '../wallet.js';
 const game = () => createGame(['A','B'],()=>0);
 function pendingCard(id, balance = 100) {
   let s = game(), card = CARDS.find(c=>c.id===id), d=s.decks[card.category];
@@ -15,6 +16,41 @@ test('39 event spaces, plus start and finish; exact artwork sequence',()=>{
 });
 test('design-based starting money; initial Blue always goes first',()=>{
   for(const n of [0,.9]){const s=createGame(['A','B'],()=>n);assert.equal(s.players[s.active].role,'blue');assert.deepEqual(s.players.map(p=>p.balance),[100,100]);assert.ok(isValidSave(s));}
+});
+test('both players receive one $100 bill, then $15 costs one twenty with $5 back',()=>{
+  const before = pendingCard('jacket');
+  const after = settleCard(before);
+  assert.deepEqual(before.players.map(p => p.bills), [[100],[100]]);
+  assert.deepEqual(after.lastResult.cash, { split:true, paid:[20], received:[5] });
+  assert.deepEqual(after.players.map(p => p.bills), [[20,20,20,20,5],[100]]);
+  assert.equal(after.players[0].balance,85);
+  const saved = JSON.parse(JSON.stringify(after));
+  const exact = transact(saved.players[0], -25);
+  assert.deepEqual(exact.cash, { split:false, paid:[20,5], received:[] });
+  assert.deepEqual(exact.bills,[20,20,20]);
+  saved.phase='switch';saved.players[0].position=5;
+  assert.deepEqual(exchangeRoles(saved).players.map(p => p.bills), [[20,20,20,20,5],[100]]);
+});
+test('salary, no charge, insufficient funds and change use only actual game cash',()=>{
+  const blue = pendingCard('salary');
+  assert.deepEqual(settleCard(blue).lastResult.cash.received,[100]);
+  const pink = pendingCard('salary');
+  pink.players[0].role='pink';pink.players[1].role='blue';
+  assert.deepEqual(settleCard(pink).players[0].bills,[100,20,20,20,20]);
+  assert.deepEqual(settleCard(pendingCard('safety')).lastResult.cash,{ split:false, paid:[], received:[] });
+  assert.deepEqual(settleCard(pendingCard('painkillers',7)).lastResult.cash,{ split:false, paid:[5,1,1], received:[] });
+  assert.deepEqual(settleCard(pendingCard('medication')).players[0].bills,[50]);
+  assert.deepEqual(settleCard(pendingCard('apple')).lastResult.cash.received,[5,5,5,1,1,1]);
+});
+test('old saves without bills retain their balance and can settle a card',()=>{
+  const s=pendingCard('gloves', 27);
+  delete s.players[0].bills;
+  assert.ok(isValidSave(s));
+  assert.deepEqual(walletFor(s.players[0]),[20,5,1,1]);
+  assert.deepEqual(walletFor({balance:27,bills:[27]}),[20,5,1,1]);
+  const after=settleCard(s);
+  assert.equal(after.players[0].balance,17);
+  assert.deepEqual(after.players[0].bills,[5,5,5,1,1]);
 });
 test('overshoot bounces; passing finish never wins',()=>{
   assert.equal(destination(38,5),37);assert.equal(destination(38,2),40);
@@ -62,6 +98,11 @@ test('200 seeded games complete with valid saves and no negative balances',()=>{
     while(s.phase!=='over'&&actions++<3000){
       s=({roll:()=>rollTurn(s,rng),draw:()=>revealCard(s,rng),settle:()=>settleCard(s),switch:()=>exchangeRoles(s),next:()=>nextTurn(s)})[s.phase]();
       assert.ok(isValidSave(s),`seed ${seed}, phase ${s.phase}`);
+      for (const p of s.players) assert.equal(total(p.bills),p.balance);
+      if (s.lastResult?.cash) {
+        const {before, after, cash}=s.lastResult;
+        assert.equal(before-total(cash.paid)+total(cash.received),after);
+      }
     }
     assert.equal(s.phase,'over');assert.ok(s.players.every(p=>p.balance>=0));
   }

@@ -33,10 +33,20 @@
       <div class="players" id="players"></div>
       <section class="turn-strip" aria-label="当前回合" data-en-label="Current turn"><div><span class="eyebrow" id="turn-number"></span><h2 id="turn-name"></h2></div><div id="dice" class="dice" role="img"></div></section>
       <section id="event-panel" class="event-panel" aria-live="polite" aria-atomic="true"></section>
-      <section class="history-panel" aria-labelledby="history-title"><div class="history-heading"><h2 id="history-title" data-en="The game so far">这一路发生了什么</h2><span data-en="Turn history">回合记录</span></div><ol id="history"></ol></section>
-      <p class="save-note" id="save-note"></p>
     </aside>
   </main>
+  <footer class="game-footer">
+    <details class="history-panel">
+      <summary class="history-heading">
+        <span id="history-title" data-en="The game so far">这一路发生了什么</span>
+        <span id="history-latest"></span>
+        <span class="history-toggle"><span data-en="Show turns">展开记录</span><span data-en="Hide turns">收起记录</span></span>
+      </summary>
+      <ol id="history"></ol>
+    </details>
+    <p class="save-note" id="save-note"></p>
+  </footer>
+  <div id="cash-layer" aria-hidden="true"></div>
   <dialog id="setup-dialog" class="setup-dialog" aria-labelledby="setup-title">
     <div class="setup-art" aria-hidden="true"><span>✦</span><span>Cost<br>of Pink</span><span>✿</span></div>
     <form id="setup-form">

@@ -1,5 +1,6 @@
 import { BOARD, CARDS, CARD_BY_ID, FINISH, CATEGORIES } from './game-data.js';
 import { historyText } from './locale.js';
+import { transact } from './wallet.js';
 
 export const SAVE_VERSION = 1;
 const copy = s => structuredClone(s);
@@ -23,7 +24,7 @@ export function createGame(names = ['玩家 A', '玩家 B'], rng = Math.random) 
   const first = rng() < .5 ? 0 : 1;
   const players = names.slice(0, 2).map((name, index) => ({
     id: index ? 'B' : 'A', name: String(name).trim().slice(0, 18) || `玩家 ${index ? 'B' : 'A'}`,
-    role: index === first ? 'blue' : 'pink', balance: 100, position: 0,
+    role: index === first ? 'blue' : 'pink', balance: 100, bills: [100], position: 0,
     income: 0, spent: 0, switches: 0,
   }));
   if (players.length !== 2) throw new Error('Two players required');
@@ -70,9 +71,11 @@ export function settleCard(state) {
   requirePhase(state, 'settle');
   const s = copy(state), p = s.players[s.active], c = CARD_BY_ID[s.cardId], amount = c[p.role];
   const before = p.balance;
+  const { bills, cash } = transact(p, amount);
+  p.bills = bills;
   p.balance = Math.max(0, before + amount);
   p.income += Math.max(0, amount); p.spent += Math.min(before, Math.max(0, -amount));
-  s.lastResult = { cardId: c.id, name: c.name, amount, before, after: p.balance, role: p.role };
+  s.lastResult = { cardId: c.id, name: c.name, amount, before, after: p.balance, role: p.role, cash };
   s.decks[c.category].discard.push(c.id);
   log(s, { type: 'card', cardId: c.id, role: p.role === 'blue' ? 'Blue' : 'Pink', amount, balance: p.balance });
   s.cardId = null;

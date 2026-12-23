@@ -2,6 +2,8 @@ import { cardCopy, categoryName, historyText, playerName, resultTitle, spaceName
 import { BOARD, CATEGORIES, CARD_BY_ID, FINISH } from './game-data.js';
 import { createGame, rollTurn, revealCard, settleCard, exchangeRoles, nextTurn, isValidSave } from './game-engine.js';
 import { createDie } from './dice.js';
+import { dealCash, settleCash, stopCash, walletMarkup } from './cash.js';
+import { total, walletFor } from './wallet.js';
 
 const $ = id => document.getElementById(id);
 const KEY = 'cost-of-pink-v1';
@@ -24,7 +26,10 @@ const die = createDie($('dice'), t);
 let state = null, busy = false, storageAvailable = true;
 try {
   const saved = JSON.parse(localStorage.getItem(KEY));
-  if (isValidSave(saved)) state = saved;
+  if (isValidSave(saved)) {
+    state = saved;
+    for (const player of state.players) player.bills = walletFor(player);
+  }
 } catch { storageAvailable = false; }
 
 function save() {
@@ -49,6 +54,7 @@ for (const group of document.querySelectorAll('.language-switch')) {
   group.addEventListener('click', event => {
     const selected = event.target.closest('button')?.dataset.lang;
     if (!selected || selected === lang) return;
+    stopCash();
     lang = selected;
     try { localStorage.setItem(LANGUAGE_KEY, lang); } catch { /* Use this tab only. */ }
     const url = new URL(location.href);
@@ -108,7 +114,7 @@ function renderPlayers() {
         <span class="player-name" title="${name}">${name}</span>
         <span class="role-label">${state ? roleName(p) : t('待分配', 'Unassigned')}</span>
       </div>
-      <div class="balance"><small>$</small>${p.balance}</div>
+      ${walletMarkup(p, t)}
       <div class="player-bottom"><span>${spaceName(p.position, lang, true)}</span>
         <span>${active ? t('● 当前行动', '● Playing') : t('剩余资金', 'Balance')}</span>
       </div></article>`;
@@ -178,7 +184,9 @@ function renderEvent() {
   if (state.phase === 'next') {
     const r = state.lastResult, next = displayName(state.players[1-state.active]);
     const title = r.switch ? t('角色已交换。', 'Roles swapped.') : resultTitle(r, lang) + t(' · 已结算', ' · Complete');
-    const payment = r.amount > 0 ? t('收入已到账。', 'You received your money. ')
+    const change = r.amount < 0 && r.cash?.received.length ? total(r.cash.received) : 0;
+    const payment = change ? t(`付出 $${total(r.cash.paid)}，找回 $${change}。`, `You paid with $${total(r.cash.paid)} and got $${change} back. `)
+      : r.amount > 0 ? t('收入已到账。', 'You received your money. ')
       : r.amount < 0 ? t('费用已扣除。', 'Payment complete. ') : t('本次无需支付费用。', 'No payment needed. ');
     const summary = r.switch
       ? `<div class="switch-symbol">⇄</div><p>${t(`${p.id} 现在是 ${roleName(p)}，余额仍为 $${p.balance}。`, `Player ${p.id} is now ${roleName(p)} and still has $${p.balance}.`)}</p>`
@@ -209,6 +217,7 @@ function render() {
     : playerName(state.players[state.active], lang) + t(' 的回合', '’s turn');
   die.show(state?.dice);
   $('event-panel').innerHTML = renderEvent();
+  $('history-latest').textContent = state?.history.length ? historyText(state.history.at(-1), state.players, lang) : '';
   $('history').innerHTML = state ? [...state.history].reverse().map(h => `<li>
     <span class="history-turn">${String(h.turn).padStart(2, '0')}</span>
     <span>${escape(historyText(h, state.players, lang))}</span></li>`).join('')
@@ -233,6 +242,7 @@ function openSetup() {
   $('setup-dialog').showModal();
 }
 function showArt(path) {
+  stopCash();
   $('art-preview').src = `./${path}`;
   $('art-preview').alt = path.includes('board') ? t('原始棋盘设计', 'Original game board') : t('原始卡牌设计', 'Original card artwork');
   $('art-dialog').classList.toggle('board-art', path.includes('board'));
@@ -257,8 +267,13 @@ $('event-panel').addEventListener('click', async event => {
       state = rolled;
       save(); render(); await wait(reducedMotion ? 0 : 650);
     } else if (action === 'draw') state = revealCard(state);
-    else if (action === 'settle') state = settleCard(state);
-    else if (action === 'switch') state = exchangeRoles(state);
+    else if (action === 'settle') {
+      const before = state;
+      state = settleCard(before);
+      save();
+      await settleCash(before, state);
+      return;
+    } else if (action === 'switch') state = exchangeRoles(state);
     else if (action === 'next') state = nextTurn(state);
     save();
   } catch (error) { console.error(error); toast(t('这一步未能完成，请再试一次。', 'That didn’t work. Please try again.')); }
@@ -267,15 +282,21 @@ $('event-panel').addEventListener('click', async event => {
     $('event-panel').querySelector('.primary')?.focus({preventScroll:true});
   }
 });
-$('setup-form').addEventListener('submit', e => {
+$('setup-form').addEventListener('submit', async e => {
   e.preventDefault(); if (busy) return;
   state = createGame([e.currentTarget.elements.playerA.value,e.currentTarget.elements.playerB.value]);
-  save(); $('setup-dialog').close(); render(); $('event-panel').querySelector('.primary')?.focus({preventScroll:true});
+  busy = true;
+  save(); $('setup-dialog').close(); render();
+  try { await dealCash(); }
+  finally {
+    busy = false; render();
+    $('event-panel').querySelector('.primary')?.focus({preventScroll:true});
+  }
 });
 $('setup-cancel').addEventListener('click', () => $('setup-dialog').close());
 $('setup-dialog').addEventListener('cancel', e => { if (!state) e.preventDefault(); });
 $('restart-button').addEventListener('click', openSetup);
-$('rules-button').addEventListener('click', () => $('rules-dialog').showModal());
+$('rules-button').addEventListener('click', () => { stopCash(); $('rules-dialog').showModal(); });
 $('board-zoom').addEventListener('click', () => showArt('assets/board.png'));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).close()));
 applyLanguage();
