@@ -2,11 +2,13 @@
 
 An interactive board game exploring gender-related economic inequalities, designed for two players or teams sharing one screen.
 
-**[Play the game](https://reneezzz.github.io/cost-of-pink/)**
+**[Play in English](https://reneezzz.github.io/cost-of-pink/?lang=en)** · **[中文版](https://reneezzz.github.io/cost-of-pink/?lang=zh)**
+
+Choose a language on the welcome screen or in the top right during play. Switching languages keeps your current turn, card, balances and history.
 
 ## 试玩
 
-两个人共用一台电脑，轮流操作。当前版本提供中文操作与情境说明，保留原始英文棋盘与卡面。无需安装或登录；游戏进度仅保存在当前浏览器中。不同设备打开网址会开始各自的对局，不会联机同步。
+两个人共用一台电脑，轮流操作。开局时或游戏中均可切换中英文，棋盘和原始卡面保留英文设计。切换语言会保留当前回合、卡牌、余额和记录。普通链接默认使用中文，之后记住手动选择的语言。带有 `?lang=en` 或 `?lang=zh` 的链接会优先使用指定语言。无需安装或登录。进度保存在当前浏览器中，不同设备各自开局。
 
 每人初始 $100，随机分配 Blue／Pink，初始 Blue 先手。掷骰后按落点抽卡，依据当前角色结算。角色交换不交换位置或余额。恰好到达终点获胜；超出则退回。强制付款后余额为 0 或无法支付时，另一方获胜。完整操作说明可在游戏中点击“怎么玩”查看。
 
@@ -22,7 +24,7 @@ An interactive board game exploring gender-related economic inequalities, design
 - 夹克和牛仔裤的 Pink $20 合计包含 $5 包费。
 - 当前交通卡仅结算费用，不额外移动。
 
-待复查：抽卡循环与各牌数量、购买选择、结束页面、英文切换，以及高额支出对游戏时长的影响。游戏情境与金额用于设计体验，不代表对所有人的现实经历或经济差异的精确测量。
+后续将复查抽卡循环与各牌数量、购买选择、结束页面，以及高额支出对游戏时长的影响。游戏情境与金额用于设计体验，不代表对所有人的现实经历或经济差异的精确测量。
 
 ## 本地运行与测试
 
@@ -43,6 +45,7 @@ npm test
 ## 修改与发布
 
 - `game-data.js`：棋盘路线、卡牌金额与中文说明。
+- `locale.js` 包含英文卡牌说明、默认玩家名与双语回合记录，兼容旧版中文存档。
 - `game-engine.js`：游戏规则。
 - `app.js`、`index.html`、`style.css`：交互和页面布局。
 - `assets/`：从原设计提取的图片。

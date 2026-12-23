@@ -1,8 +1,15 @@
 import { BOARD, CARDS, CARD_BY_ID, FINISH, CATEGORIES } from './game-data.js';
+import { historyText } from './locale.js';
+
 export const SAVE_VERSION = 1;
 const copy = s => structuredClone(s);
-const label = p => `${p.id} · ${p.name}`;
-function log(s, text) { s.history.push({ turn: s.turn, text }); s.history = s.history.slice(-200); }
+// Keep the original text field so saves remain readable by earlier versions.
+function log(s, event) {
+  const entry = { turn: s.turn, index: s.active, ...event };
+  entry.text = historyText(entry, s.players, 'zh');
+  s.history.push(entry);
+  s.history = s.history.slice(-200);
+}
 function requirePhase(s, phase) { if (s.phase !== phase) throw new Error(`Expected ${phase}, got ${s.phase}`); }
 export function shuffle(items, rng = Math.random) {
   const result = [...items];
@@ -25,7 +32,7 @@ export function createGame(names = ['玩家 A', '玩家 B'], rng = Math.random) 
     decks[category] = { pile: shuffle(CARDS.filter(c => c.category === category).map(c => c.id), rng), discard: [] };
   const s = { version: SAVE_VERSION, players, active: first, turn: 1, phase: 'roll', dice: null,
     decks, cardId: null, winner: null, endReason: null, history: [], lastResult: null, move: null };
-  log(s, `${label(players[first])} 分配到 Blue，先行动。双方各有 $100。`);
+  log(s, { type: 'start' });
   return s;
 }
 export function destination(position, steps) {
@@ -42,10 +49,10 @@ export function rollTurn(state, rng = Math.random) {
   p.position = destination(from, s.dice);
   s.move = { from, to: p.position, bounced: from + s.dice > FINISH };
   s.lastResult = null;
-  log(s, `${label(p)} 掷出 ${s.dice} 点${s.move.bounced ? '，超出终点后退回' : ''}，到达${p.position === FINISH ? '终点' : `第 ${p.position} 格`}。`);
+  log(s, { type: 'move', dice: s.dice, bounced: s.move.bounced, to: p.position });
   if (p.position === FINISH) {
     s.phase = 'over'; s.winner = s.active; s.endReason = 'finish';
-    log(s, `${label(p)} 恰好到达终点，获胜！`);
+    log(s, { type: 'finish' });
   } else {
     s.phase = BOARD[p.position].category === 'switch' ? 'switch' : 'draw';
   }
@@ -65,13 +72,13 @@ export function settleCard(state) {
   const before = p.balance;
   p.balance = Math.max(0, before + amount);
   p.income += Math.max(0, amount); p.spent += Math.min(before, Math.max(0, -amount));
-  s.lastResult = { name: c.name, amount, before, after: p.balance, role: p.role };
+  s.lastResult = { cardId: c.id, name: c.name, amount, before, after: p.balance, role: p.role };
   s.decks[c.category].discard.push(c.id);
-  log(s, `${label(p)}（${p.role === 'blue' ? 'Blue' : 'Pink'}）：${c.name}，${amount > 0 ? `收入 $${amount}` : amount < 0 ? `应付 $${-amount}` : '无需支付'}，余额 $${p.balance}。`);
+  log(s, { type: 'card', cardId: c.id, role: p.role === 'blue' ? 'Blue' : 'Pink', amount, balance: p.balance });
   s.cardId = null;
   if (amount < 0 && before + amount <= 0) {
     s.phase = 'over'; s.winner = 1 - s.active; s.endReason = 'bankrupt';
-    log(s, `${label(p)} ${before + amount < 0 ? '无法支付本次费用' : '余额耗尽'}，${label(s.players[s.winner])} 获胜。`);
+    log(s, { type: 'bankrupt', short: before + amount < 0 });
   } else s.phase = 'next';
   return s;
 }
@@ -79,7 +86,7 @@ export function exchangeRoles(state) {
   requirePhase(state, 'switch');
   const s = copy(state);
   for (const p of s.players) { p.role = p.role === 'blue' ? 'pink' : 'blue'; p.switches++; }
-  log(s, `双方交换角色：A 现在是 ${s.players[0].role === 'blue' ? 'Blue' : 'Pink'}，B 现在是 ${s.players[1].role === 'blue' ? 'Blue' : 'Pink'}。位置和余额不变。`);
+  log(s, { type: 'swap', a: s.players[0].role === 'blue' ? 'Blue' : 'Pink', b: s.players[1].role === 'blue' ? 'Blue' : 'Pink' });
   s.lastResult = { name: '角色已交换', switch: true }; s.phase = 'next';
   return s;
 }

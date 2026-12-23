@@ -6,7 +6,7 @@ const FACES = {
 const LANDING = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
 const rotation = (x, y) => `rotateX(${x}deg) rotateY(${y}deg)`;
 
-export function createDie(element) {
+export function createDie(element, t) {
   element.innerHTML = `<div class="die-stage" aria-hidden="true"><div class="die-shadow"></div><div class="die-body"><div class="die-angle"><div class="die-cube">${Object.entries(FACES).map(([value, pips]) => `<div class="die-face face-${value}" data-value="${value}">${pips.map(p => `<i class="pip" style="grid-area:${Math.ceil(p / 3)} / ${(p - 1) % 3 + 1}"></i>`).join('')}</div>`).join('')}</div></div></div></div><span class="die-caption" aria-hidden="true">等待投掷</span>`;
   const cube = element.querySelector('.die-cube');
   const body = element.querySelector('.die-body');
@@ -15,11 +15,16 @@ export function createDie(element) {
   let last = [0, 0];
 
   function show(value) {
+    if (element.classList.contains('rolling')) {
+      element.setAttribute('aria-label', t('骰子正在翻滚', 'The die is rolling'));
+      caption.textContent = t('投掷中…', 'Rolling…');
+      return;
+    }
     last = LANDING[value] || LANDING[1];
     cube.style.transform = rotation(...last);
     element.dataset.value = value || '';
-    element.setAttribute('aria-label', value ? `骰子：${value} 点` : '尚未掷骰子');
-    caption.textContent = value ? `${value} 点` : '等待投掷';
+    element.setAttribute('aria-label', value ? t(`骰子：${value} 点`, `You rolled a ${value}`) : t('尚未掷骰子', 'Ready to roll'));
+    caption.textContent = value ? t(`${value} 点`, `Rolled a ${value}`) : t('等待投掷', 'Ready to roll');
   }
 
   async function roll(value) {
@@ -27,8 +32,7 @@ export function createDie(element) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !cube.animate) { show(value); return; }
     const [x, y] = LANDING[value];
     element.classList.add('rolling');
-    element.setAttribute('aria-label', '骰子正在翻滚');
-    caption.textContent = '投掷中…';
+    show();
     const options = { duration: 1400, fill: 'forwards' };
     const animations = [
       cube.animate([

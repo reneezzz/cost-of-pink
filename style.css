@@ -11,3 +11,62 @@ dialog{border:1px solid var(--line);border-radius:18px;padding:0;background:var(
 .art-dialog.board-art{width:min(950px,94vw);padding-top:8px}.art-dialog.board-art img{width:900px;max-height:none}.art-dialog.board-art .close-dialog{position:sticky;top:4px;display:block;margin-left:auto}
 @media(min-width:1600px){main{padding-left:35px;padding-right:35px}}@media(max-height:800px) and (min-width:901px){.site-header{height:64px}main{padding-top:19px;gap:32px}.game-panel{gap:12px}.player{padding:12px 14px}.balance{font-size:31px;margin:7px 0 4px}.event-panel{padding:18px;min-height:230px}.event-panel h3{font-size:22px;margin:7px 0}.amounts{margin:10px 0}.amount strong{font-size:20px}.knowledge{padding:8px 11px;margin-top:7px}.event-panel>.primary{margin-top:12px}.history-panel{padding-top:10px}#history{max-height:65px}.setup-art{height:120px}.setup-dialog form{padding:24px 32px}}
 @media(max-width:1050px){main{gap:24px;padding-left:3vw;padding-right:3vw;grid-template-columns:minmax(0,1fr) minmax(340px,1fr)}.wordmark span{display:none}.board-foot{flex-direction:column;gap:2px}}@media(max-width:760px){.site-header{height:66px;padding:0 20px}.wordmark{font-size:25px}.site-header nav{gap:17px}.mode-label{display:none}main{grid-template-columns:1fr;padding:20px;gap:24px}.board-wrap{height:auto}.game-panel{position:static}.board-foot{flex-direction:row}.board-panel{order:2}.game-panel{order:1}.setup-dialog form{padding:24px}.setup-dialog h2{font-size:23px}.setup-art{height:110px}.setup-facts{flex-direction:column;gap:7px}.name-inputs{gap:10px}.info-dialog{padding:28px 22px}#history{max-height:80px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Keep the language control available before and during a game. */
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  border: 1px solid #c9c8dc;
+  border-radius: 100px;
+  padding: 3px;
+  background: var(--white);
+}
+.language-switch button {
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 100px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  padding: 4px 12px;
+  white-space: nowrap;
+}
+.language-switch button:hover { background: #f0ecf4; }
+.language-switch button[aria-pressed="true"] { background: var(--blue); color: white; }
+.language-switch button:focus-visible { outline-offset: 1px; }
+.setup-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#setup-form .primary span:first-child { font-size: inherit; }
+#restart-button span:first-child { margin-left: 0; }
+.turn-strip > div:first-child, .draw-layout > div:first-child, .card-title-row h3 { min-width: 0; }
+#turn-name, .event-panel, #history li, .name-inputs label { overflow-wrap: anywhere; }
+.name-inputs label { min-width: 0; }
+.switch-pills { flex-wrap: wrap; }
+html:lang(en) .setup-top .eyebrow { letter-spacing: 1.5px; }
+html:lang(en) .player-bottom { flex-wrap: wrap; }
+html:lang(en) .amount small { font-size: 11px; }
+html:lang(en) .history-panel li { font-size: 12px; }
+html:lang(en) .event-panel p { font-size: 14px; line-height: 1.55; }
+html:lang(en) .knowledge p { font-size: 13px; }
+html:lang(en) .rules-list p, html:lang(en) .rules-note { font-size: 13px; line-height: 1.55; }
+html:lang(en) .setup-dialog .small-text { font-size: 13px; line-height: 1.55; }
+@media (max-width: 600px) {
+  .site-header { height: auto; min-height: 66px; padding: 12px 16px; gap: 10px; flex-wrap: wrap; }
+  .site-header nav { gap: 14px; flex-wrap: wrap; justify-content: space-between; }
+  .language-switch button { padding: 3px 9px; }
+  .setup-top { flex-wrap: wrap; }
+  .board-foot { flex-wrap: wrap; }
+  .card-title-row { flex-wrap: wrap; gap: 0 10px; }
+  .amount small { display: block; float: none; }
+  .draw-layout { gap: 14px; }
+}
+@media (max-width: 470px) {
+  .site-header nav { width: 100%; }
+  .player { padding: 12px 9px; }
+  .player-top { gap: 5px; }
+  .player-bottom { flex-wrap: wrap; }
+  .welcome-cards img { height: 64px; }
+  .setup-top .eyebrow { letter-spacing: 1px; }
+  .event-panel { padding: 16px; }
+}
