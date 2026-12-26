@@ -29,9 +29,10 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); storageAvailable = true; }
   catch { storageAvailable = false; }
 }
-function primary(text, action, pink = false) {
+function primary(text, action, pink = false, warning = '') {
   if (isComputerTurn(state)) return computerControls();
-  return `<button class="primary${pink ? ' pink' : ''}" data-action="${action}"${busy ? ' disabled' : ''}>${text}<span aria-hidden="true">→</span></button>`;
+  const label = warning ? `<span class="payment-label">${text}<small>${warning}</small></span>` : text;
+  return `<button class="primary${pink ? ' pink' : ''}" data-action="${action}"${busy ? ' disabled' : ''}>${label}<span aria-hidden="true">→</span></button>`;
 }
 
 const description = document.querySelector('meta[name="description"]');
@@ -42,17 +43,17 @@ let computerTimer;
 const gameMode = () => state ? state.mode ?? 'local' : setupMode;
 const modes = document.querySelectorAll('.mode-switch');
 
-function computerControls() {
+function computerControls(endsGame = false) {
   const status = {
     roll: t('电脑掷骰子', 'Computer rolls the die'),
     draw: t('电脑抽卡', 'Computer draws a card'),
-    settle: t('电脑自动结算', 'Computer settles the card'),
+    settle: endsGame ? t('电脑余额将归零，结算后本局结束', 'Computer runs out of money. Game ends.') : t('电脑自动结算', 'Computer settles the card'),
     switch: t('电脑交换角色', 'Computer swaps roles'),
     next: t('接下来轮到你', 'Your turn is next'),
   };
   const label = state.paused ? t('继续', 'Resume') : t('暂停', 'Pause');
   return `<div class="computer-actions">
-    <span>${state.paused ? t('电脑已暂停', 'Computer paused') : status[state.phase]}</span>
+    <span>${state.paused && !endsGame ? t('电脑已暂停', 'Computer paused') : status[state.phase]}</span>
     <button type="button" data-computer${busy ? ' disabled' : ''}>${label}</button>
   </div>`;
 }
@@ -166,29 +167,30 @@ function renderCard(p, category) {
       ${role === 'blue' ? 'Blue' : 'Pink'}${role === p.role ? `<small>${roleLabel}</small>` : ''}
       <strong>${money(card[role])}</strong>
     </div>`).join('');
-  let warning = '';
-  if (amount < 0 && p.balance + amount <= 0) {
-    const reason = p.balance + amount < 0
-      ? t(`当前余额 $${p.balance}，不足以支付 $${-amount}。`, `You have $${p.balance} and need $${-amount}. `)
-      : t('支付后余额将为 $0。', 'This payment will leave you with $0. ');
-    warning = auto
-      ? `<p class="payment-warning">${t('结算后电脑余额将为零，本局结束。', 'The computer will run out of money and the game will end.')}</p>`
-      : `<p class="payment-warning">${reason}${t('按规则，本次结算会结束对局。', 'Confirming will end the game.')}</p>`;
-  }
+  const endsGame = amount < 0 && p.balance + amount <= 0;
   const action = amount > 0 ? t(`确认，领取 $${amount}`, `Collect $${amount}`)
     : amount < 0 ? t(`确认，支付 $${-amount}`, `Pay $${-amount}`)
     : t('确认，无需支付', 'Confirm · No charge');
-  return `<div>${kicker(category)}
-    <div class="card-title-row"><h3>${name}</h3>
-      <button class="art-link" data-art="${card.image}">${t('查看原始卡面', 'View original card')} ↗</button>
+  const warning = !endsGame ? '' : p.balance + amount < 0
+    ? t(`余额 $${p.balance}，不足以支付，结算后本局结束`, `You have $${p.balance} and owe $${-amount}. This ends the game.`)
+    : t('余额将为 $0，结算后本局结束', 'Balance will reach $0. This ends the game.');
+  return `<div class="card-content">
+    <div class="card-heading">
+      <div>
+        <div class="card-meta">${kicker(category)}
+          <button class="art-link" data-art="${card.image}" aria-label="${t('查看原始卡面', 'View original card')}">${t('查看原卡', 'View card')} ↗</button>
+        </div>
+        <h3>${name}</h3>
+      </div>
+      <div class="amounts">${amounts}</div>
     </div>
-    ${detail ? `<p>${detail}</p>` : ''}<div class="amounts">${amounts}</div>
-    ${knowledge ? `<div class="knowledge"><b>✦ ${t('KNOWLEDGE · 想一想', 'DID YOU KNOW?')}</b><p>${knowledge}</p></div>` : ''}
-    ${warning}</div>${primary(action, 'settle', p.role === 'pink')}`;
+    ${detail ? `<p>${detail}</p>` : ''}
+    ${knowledge ? `<div class="knowledge"><b>✦ ${t('想一想', 'Did you know?')}</b> ${knowledge}</div>` : ''}
+    </div>${auto ? computerControls(endsGame) : primary(action, 'settle', p.role === 'pink', warning)}`;
 }
 
 function renderEvent() {
-  if (!state) return `<div><div class="intro-art">✦</div>
+  if (!state) return `<div><div class="event-kicker">✦ Cost of Pink</div>
     <h3>${t('准备好，一起出发。', 'Ready to play?')}</h3>
     <p>${t('同一块棋盘，两种不同的经济条件。<br>每次交换角色，换一个角度继续前进。', 'Share a board and see how earnings and expenses change when you swap roles.')}</p>
     </div>${primary(t('开始游戏', 'Start game'), 'setup')}`;
@@ -221,8 +223,7 @@ function renderEvent() {
   }
   if (state.phase === 'settle') return renderCard(p, category);
   if (state.phase === 'switch') return `<div>${kicker('switch')}
-    <div class="switch-symbol" aria-hidden="true">⇄</div>
-    <h3>${t('换个角色，继续前进。', 'Time to swap roles.')}</h3>
+    <h3>${t('换个角色，继续前进。', 'Time to swap roles.')} <span class="switch-symbol" aria-hidden="true">⇄</span></h3>
     <p>${t('双方交换 Blue／Pink。<br>你的位置、余额和行动顺序都保持不变。', 'Blue and Pink trade roles.<br>Keep your spaces, balances and turn order.')}</p>
     <div class="switch-pills">${state.players.map(q => `<span>${q.id}${t('：', ' · ')}${roleName(q)} → ${q.role === 'blue' ? 'Pink' : 'Blue'}</span>`).join('')}</div>
     </div>${primary(t('确认交换角色', 'Swap roles'), 'switch')}`;
@@ -238,19 +239,19 @@ function renderEvent() {
       : r.amount > 0 ? t('收入已到账。', 'You received your money. ')
       : r.amount < 0 ? t('费用已扣除。', 'Payment complete. ') : t('本次无需支付费用。', 'No payment needed. ');
     const summary = r.switch
-      ? `<div class="switch-symbol">⇄</div><p>${t(`${p.id} 现在是 ${roleName(p)}，余额仍为 $${p.balance}。`, `Player ${p.id} is now ${roleName(p)} and still has $${p.balance}.`)}</p>`
+      ? `<p>${t(`${p.id} 现在是 ${roleName(p)}，余额仍为 $${p.balance}。`, `Player ${p.id} is now ${roleName(p)} and still has $${p.balance}.`)}</p>`
       : `<div class="result-value">$${r.before} <span style="font-size:24px">→</span> $${r.after}</div>
         <p>${payment}${state.mode === 'solo' ? '' : t('可以和对方聊聊刚才的情境。', 'Take a moment to talk about what happened.')}</p>`;
-    return `<div><div class="event-kicker">${t('本回合已完成', 'Turn complete')}</div><h3>${title}</h3>${summary}</div>
+    return `<div><div class="event-kicker">${t('本回合已完成', 'Turn complete')}</div><h3>${title}${r.switch ? ' <span class="switch-symbol" aria-hidden="true">⇄</span>' : ''}</h3>${summary}</div>
       ${primary(state.mode === 'solo' ? t('进入电脑回合', 'Start computer’s turn') : t(`交给 ${next} · 下一回合`, `Next turn · ${next}`), 'next')}`;
   }
   const winner = displayName(state.players[state.winner]), loser = displayName(state.players[1-state.winner]);
   const short = state.lastResult?.before + state.lastResult?.amount < 0;
   const reason = state.endReason === 'finish' ? t('恰好到达了终点。', 'An exact roll landed the winning piece on Finish.')
     : t(`${loser} ${short ? '无法支付本次费用' : '余额耗尽'}，本局结束。`, `${loser} ${short ? 'couldn’t cover the cost' : 'ran out of money'}.`);
-  return `<div><div class="event-kicker">${t(`本局结束 · 第 ${state.turn} 回合`, `Game over · Turn ${state.turn}`)}</div>
-    <div class="intro-art">✦</div><h3>${winner}${t(' 获胜。', ' wins!')}</h3><p>${reason}</p>
-    <p style="margin-top:12px">${state.players.map(q => `${displayName(q)}${t(' 剩余 ', ' has ')}$${q.balance}${t('', ' left')}`).join(' · ')}</p>
+  return `<div class="game-result"><div class="event-kicker">${t(`本局结束 · 第 ${state.turn} 回合`, `Game over · Turn ${state.turn}`)}</div>
+    <h3>${winner}${t(' 获胜。', ' wins!')} <span class="intro-art" aria-hidden="true">✦</span></h3><p>${reason}</p>
+    <p class="final-balances">${state.players.map(q => `${displayName(q)}${t(' 剩余 ', ' has ')}$${q.balance}${t('', ' left')}`).join(' · ')}</p>
     </div>${primary(t('再玩一局', 'Play again'), 'setup')}`;
 }
 function render() {
