@@ -1,5 +1,5 @@
 import { BOARD, CARDS, CARD_BY_ID, FINISH, CATEGORIES } from './game-data.js';
-import { historyText } from './locale.js';
+import { historyText } from './locale.js?v=3';
 import { transact } from './wallet.js';
 
 export const SAVE_VERSION = 1;

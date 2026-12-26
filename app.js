@@ -1,8 +1,8 @@
-import { cardCopy, categoryName, historyText, playerName, resultTitle, spaceName } from './locale.js';
+import { cardCopy, categoryName, historyText, playerName, resultTitle, spaceName } from './locale.js?v=3';
 import { BOARD, CATEGORIES, CARD_BY_ID, FINISH } from './game-data.js';
-import { createGame, rollTurn, revealCard, settleCard, exchangeRoles, nextTurn, isValidSave, isComputerTurn } from './game-engine.js';
+import { createGame, rollTurn, revealCard, settleCard, exchangeRoles, nextTurn, isValidSave, isComputerTurn } from './game-engine.js?v=3';
 import { initLanguage, lang, t } from './language.js';
-import { createDie } from './dice.js';
+import { createDie } from './dice.js?v=3';
 import { dealCash, settleCash, stopCash, walletMarkup } from './cash.js';
 import { total, walletFor } from './wallet.js';
 
