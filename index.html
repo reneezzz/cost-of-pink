@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf3ec">
-  <meta name="description" content="Cost of Pink：两人同屏，体验日常生活中不同的经济条件。">
-  <title data-en="Cost of Pink · A Two-Player Board Game">Cost of Pink · 同屏双人桌游</title>
+  <meta name="description" content="Cost of Pink，单人对电脑或同屏双人，体验日常生活中不同的经济条件。">
+  <title data-en="Cost of Pink · Board Game">Cost of Pink · 粉红税桌游</title>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <header class="site-header">
     <a class="wordmark" href="./" aria-label="Cost of Pink 首页" data-en-label="Cost of Pink home">Cost of Pink<span data-en="The Pink Tax Game">粉红税桌游</span></a>
     <nav aria-label="游戏菜单" data-en-label="Game menu">
-      <span class="mode-label"><i></i> <span data-en="Two players">同屏双人</span></span>
+      <div class="mode-switch" role="group" aria-label="游戏模式" data-en-label="Game mode"></div>
       <button class="text-button" id="rules-button" data-en="How to play">怎么玩</button>
       <button class="text-button" id="restart-button"><span data-en="Restart">重新开始</span> <span aria-hidden="true">↗</span></button>
       <div class="language-switch" role="group" aria-label="界面语言" data-en-label="Language"></div>
@@ -33,6 +33,14 @@
       <div class="players" id="players"></div>
       <section class="turn-strip" aria-label="当前回合" data-en-label="Current turn"><div><span class="eyebrow" id="turn-number"></span><h2 id="turn-name"></h2></div><div id="dice" class="dice" role="img"></div></section>
       <section id="event-panel" class="event-panel" aria-live="polite" aria-atomic="true"></section>
+      <a class="survey-link" id="survey-link" href="./survey.html">
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3M7 16h2"/>
+          <rect x="8" y="2" width="6" height="4" rx="1.5"/>
+          <path d="m11 15 1-4 7-7a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2l-7 7-4 1ZM17 6l3 3"/>
+        </svg>
+        <span data-en="Take the survey">进入问卷</span>
+      </a>
     </aside>
   </main>
   <footer class="game-footer">
@@ -51,14 +59,14 @@
     <div class="setup-art" aria-hidden="true"><span>✦</span><span>Cost<br>of Pink</span><span>✿</span></div>
     <form id="setup-form">
       <div class="setup-top">
-        <span class="eyebrow" data-en="ONE SCREEN · TWO PLAYERS">一台电脑 · 两名玩家</span>
+        <div class="mode-switch" role="group" aria-label="游戏模式" data-en-label="Game mode"></div>
         <div class="language-switch" role="group" aria-label="界面语言" data-en-label="Language"></div>
       </div>
-      <h2 id="setup-title" data-en="Let’s play together.">一起走过这段旅程。</h2>
-      <p data-en="Roll the die and see how your role shapes what you earn and spend in everyday life.">掷骰子、遇见日常情境，体验不同角色的收入与支出。</p>
+      <h2 id="setup-title" data-en="Ready to play?">准备出发了吗？</h2>
+      <p id="setup-hint"></p>
       <div class="name-inputs">
         <label><span data-en="Player A">玩家 A</span><input name="playerA" maxlength="18" value="玩家 A" autocomplete="off" required autofocus></label>
-        <label><span data-en="Player B">玩家 B</span><input name="playerB" maxlength="18" value="玩家 B" autocomplete="off" required></label>
+        <label><span data-en="Player B">玩家 B</span><input name="playerB" maxlength="18" value="玩家 B" autocomplete="off" required><span class="computer-name" data-en="Computer" hidden>电脑</span></label>
       </div>
       <div class="setup-facts"><span><span data-en="Starting balance per player">每人初始</span> <b>$100</b></span><span><span data-en="Random roles">随机分配</span> <b>Blue / Pink</b></span></div>
       <p class="small-text" data-en="Blue goes first. Your role is independent of your gender. If you swap roles, you keep your space and your money.">Blue 先手。角色与玩家本人的性别无关；途中可能交换角色，位置和余额仍属于原玩家。</p>
@@ -68,8 +76,9 @@
   </dialog>
   <dialog id="rules-dialog" class="info-dialog" aria-labelledby="rules-title">
     <button class="close-dialog" data-close="rules-dialog" aria-label="关闭规则" data-en-label="Close rules">×</button>
-    <span class="eyebrow">HOW TO PLAY</span><h2 id="rules-title" data-en="Two players, one screen.">两个人，一起玩。</h2>
+    <span class="eyebrow">HOW TO PLAY</span><h2 id="rules-title" data-en="Choose how to play">选择玩法</h2>
     <ol class="rules-list">
+      <li><b data-en="Two players or vs. computer">同屏双人或单人对电脑</b><p data-en="Take turns on one screen, or play as A while the computer controls B. Pause the computer to read a card. You can switch modes at the top without restarting.">同屏双人时，轮流操作 A 和 B。单人对电脑时，你操作 A，电脑自动操作 B。可以暂停电脑来阅读卡面，也可以在顶部切换模式继续这局。</p></li>
       <li><b data-en="Get your roles">随机分配角色</b><p data-en="You each start with $100. Roles are assigned at random. Whoever starts as Blue goes first, then you alternate turns.">每人 $100，初始 Blue 先手，之后 A、B 交替行动。</p></li>
       <li><b data-en="Roll and draw">掷骰子，结算落点</b><p data-en="Only the space you land on counts. Draw a card from the matching deck, including at the Office. Read it and confirm the amount for your current role. Transportation cards only affect your balance.">只触发停留的格子。按类别抽卡，阅读后确认当前角色对应的收入或费用；办公室也需要抽卡。当前交通卡只结算费用。</p></li>
       <li><b data-en="Swap roles">交换角色，保留经历</b><p data-en="Land on Switch Team to swap Blue and Pink. Both players keep their spaces and balances. Turn order stays the same.">落在 Switch 时交换 Blue／Pink；自己的位置和余额不变，行动顺序不变。</p></li>

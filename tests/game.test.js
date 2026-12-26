@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BOARD, CARDS, FINISH } from '../game-data.js';
-import { createGame, destination, rollTurn, revealCard, settleCard, exchangeRoles, nextTurn, isValidSave } from '../game-engine.js';
+import { createGame, destination, rollTurn, revealCard, settleCard, exchangeRoles, nextTurn, isValidSave, isComputerTurn } from '../game-engine.js';
 import { total, transact, walletFor } from '../wallet.js';
 const game = () => createGame(['A','B'],()=>0);
 function pendingCard(id, balance = 100) {
@@ -91,11 +91,41 @@ test('invalid saved states rejected, mid-card refresh remains valid',()=>{
   assert.equal(isValidSave(null),false);const s=game();s.players[1].role='blue';assert.equal(isValidSave(s),false);
   const pending=pendingCard('shampoo');assert.ok(isValidSave(JSON.parse(JSON.stringify(pending))));pending.decks.selfcare.pile.push('shampoo');assert.equal(isValidSave(pending),false);
 });
+test('solo mode follows B across color swaps and stops at game over',()=>{
+  const game = createGame(['A','B'], () => .9, 'solo');
+  assert.equal(game.active,1);
+  assert.ok(isComputerTurn(game));
+  const landed = rollTurn(game,()=>.7);
+  assert.equal(landed.phase,'switch');
+  const swapped = exchangeRoles(landed);
+  assert.equal(swapped.players[1].role, 'pink');
+  assert.ok(isComputerTurn(swapped));
+  const human = nextTurn(swapped);
+  assert.equal(human.active,0);
+  assert.ok(!isComputerTurn(human));
+  game.players[1].position=39;
+  const over = rollTurn(game,()=>0);
+  assert.equal(over.winner,1);
+  assert.ok(!isComputerTurn(over));
+  assert.ok(!isComputerTurn(null));
+});
+test('older saves remain manual and paused computer turns survive serialization',()=>{
+  const s = createGame(['A','B'],()=>.9);
+  delete s.mode;
+  assert.ok(isValidSave(s));
+  assert.ok(!isComputerTurn(s));
+  s.mode='solo';
+  s.paused=true;
+  const reloaded=JSON.parse(JSON.stringify(s));
+  assert.ok(isValidSave(reloaded) && isComputerTurn(reloaded) && reloaded.paused);
+  assert.ok(!isValidSave({...s,mode:'invalid'}));
+});
 test('200 seeded games complete with valid saves and no negative balances',()=>{
   for(let seed=1;seed<=200;seed++){
     let value=seed;const rng=()=>{value=(Math.imul(value,1664525)+1013904223)>>>0;return value/2**32;};
-    let s=createGame(['A','B'],rng),actions=0;
+    let s=createGame(['A','B'],rng,seed%2 ? 'solo' : 'local'),actions=0;
     while(s.phase!=='over'&&actions++<3000){
+      assert.equal(isComputerTurn(s),!!(seed%2 && s.active===1));
       s=({roll:()=>rollTurn(s,rng),draw:()=>revealCard(s,rng),settle:()=>settleCard(s),switch:()=>exchangeRoles(s),next:()=>nextTurn(s)})[s.phase]();
       assert.ok(isValidSave(s),`seed ${seed}, phase ${s.phase}`);
       for (const p of s.players) assert.equal(total(p.bills),p.balance);
@@ -104,6 +134,6 @@ test('200 seeded games complete with valid saves and no negative balances',()=>{
         assert.equal(before-total(cash.paid)+total(cash.received),after);
       }
     }
-    assert.equal(s.phase,'over');assert.ok(s.players.every(p=>p.balance>=0));
+    assert.equal(s.phase,'over');assert.ok(!isComputerTurn(s));assert.ok(s.players.every(p=>p.balance>=0));
   }
 });

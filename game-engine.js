@@ -7,6 +7,8 @@ const copy = s => structuredClone(s);
 // Keep the original text field so saves remain readable by earlier versions.
 function log(s, event) {
   const entry = { turn: s.turn, index: s.active, ...event };
+  // Keep earlier B turns attributed to whoever played them, even after a mode change.
+  if (s.mode === 'solo') entry.computer = true;
   entry.text = historyText(entry, s.players, 'zh');
   s.history.push(entry);
   s.history = s.history.slice(-200);
@@ -20,7 +22,11 @@ export function shuffle(items, rng = Math.random) {
   }
   return result;
 }
-export function createGame(names = ['玩家 A', '玩家 B'], rng = Math.random) {
+export function isComputerTurn(s) {
+  return s?.mode === 'solo' && s.active === 1 && s.phase !== 'over';
+}
+export function createGame(names = ['玩家 A', '玩家 B'], rng = Math.random, mode = 'local') {
+  if (mode !== 'local' && mode !== 'solo') throw new Error('Invalid game mode');
   const first = rng() < .5 ? 0 : 1;
   const players = names.slice(0, 2).map((name, index) => ({
     id: index ? 'B' : 'A', name: String(name).trim().slice(0, 18) || `玩家 ${index ? 'B' : 'A'}`,
@@ -31,7 +37,7 @@ export function createGame(names = ['玩家 A', '玩家 B'], rng = Math.random) 
   const decks = {};
   for (const category of Object.keys(CATEGORIES).filter(c => c !== 'switch'))
     decks[category] = { pile: shuffle(CARDS.filter(c => c.category === category).map(c => c.id), rng), discard: [] };
-  const s = { version: SAVE_VERSION, players, active: first, turn: 1, phase: 'roll', dice: null,
+  const s = { version: SAVE_VERSION, mode, players, active: first, turn: 1, phase: 'roll', dice: null,
     decks, cardId: null, winner: null, endReason: null, history: [], lastResult: null, move: null };
   log(s, { type: 'start' });
   return s;
@@ -100,6 +106,7 @@ export function nextTurn(state) {
   return s;
 }
 export function isValidSave(s) {
+  if (s?.mode !== undefined && !['solo', 'local'].includes(s.mode)) return false;
   if (!s || s.version !== SAVE_VERSION || !Array.isArray(s.players) || s.players.length !== 2 || ![0, 1].includes(s.active)
     || !['roll', 'draw', 'settle', 'switch', 'next', 'over'].includes(s.phase) || !Number.isInteger(s.turn) || s.turn < 1) return false;
   if (!s.players.every((p, i) => p.id === (i ? 'B' : 'A') && typeof p.name === 'string' && p.name.length <= 18

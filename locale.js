@@ -26,7 +26,7 @@ const englishCards = {
   },
   salary: {
     name: 'Payday',
-    detail: 'Collect the salary for your current role.',
+    detail: 'Pay depends on the current role.',
     knowledge: 'Bias and unequal opportunities to negotiate pay can contribute to wage gaps.',
   },
   performance: {
@@ -98,8 +98,9 @@ export function categoryName(category, lang) {
   return lang === 'en' ? categoryNames[category] : CATEGORIES[category].name;
 }
 
-export function playerName(player, lang) {
+export function playerName(player, lang, mode) {
   const { id, name } = player;
+  if (mode === 'solo' && id === 'B') return lang === 'en' ? 'Computer' : '电脑';
   if (name === '玩家 ' + id || name === 'Player ' + id) {
     return (lang === 'en' ? 'Player ' : '玩家 ') + id;
   }
@@ -152,6 +153,7 @@ export function historyText(entry, players, lang) {
     || (event.type !== 'swap' && ![0, 1].includes(event.index))) return en ? 'Earlier turn' : entry.text;
   const label = i => {
     const p = players[i];
+    if (event.computer && i === 1) return en ? 'Computer' : '电脑';
     const name = playerName(p, lang);
     return en && name === 'Player ' + p.id ? name : `${p.id} · ${name}`;
   };

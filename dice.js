@@ -23,7 +23,7 @@ export function createDie(element, t) {
     last = LANDING[value] || LANDING[1];
     cube.style.transform = rotation(...last);
     element.dataset.value = value || '';
-    element.setAttribute('aria-label', value ? t(`骰子：${value} 点`, `You rolled a ${value}`) : t('尚未掷骰子', 'Ready to roll'));
+    element.setAttribute('aria-label', value ? t(`骰子：${value} 点`, `Rolled a ${value}`) : t('尚未掷骰子', 'Ready to roll'));
     caption.textContent = value ? t(`${value} 点`, `Rolled a ${value}`) : t('等待投掷', 'Ready to roll');
   }
 

@@ -61,3 +61,16 @@ test('a role change does not rewrite the cost or role in earlier bilingual histo
   assert.match(history('en')[3], /A is now Pink/);
   assert.deepEqual(game, original);
 });
+
+test('switching control of B keeps human and computer history separate', () => {
+  let s = createGame(['Ari','Sam'], () => .8);
+  assert.equal(playerName(s.players[1], 'zh', 'solo'), '电脑');
+  assert.equal(playerName(s.players[1], 'en', 'solo'), 'Computer');
+  s.mode='solo';
+  s=rollTurn(s,()=>.22);
+  s.mode='local';
+  assert.equal(playerName(s.players[1], 'en', s.mode), 'Sam');
+  assert.match(historyText(s.history[0],s.players,'en'), /Sam drew Blue/);
+  assert.match(historyText(s.history[1],s.players,'en'), /^Computer rolled a 2/);
+  assert.match(historyText(s.history[1],s.players,'zh'), /^电脑 掷出 2 点/);
+});
