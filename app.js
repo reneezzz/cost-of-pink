@@ -175,16 +175,12 @@ function renderCard(p, category) {
     ? t(`余额 $${p.balance}，不足以支付，结算后本局结束`, `You have $${p.balance} and owe $${-amount}. This ends the game.`)
     : t('余额将为 $0，结算后本局结束', 'Balance will reach $0. This ends the game.');
   return `<div class="card-content">
-    <div class="card-heading">
-      <div>
-        <div class="card-meta">${kicker(category)}
-          <button class="art-link" data-art="${card.image}" aria-label="${t('查看原始卡面', 'View original card')}">${t('查看原卡', 'View card')} ↗</button>
-        </div>
-        <h3>${name}</h3>
-      </div>
-      <div class="amounts">${amounts}</div>
+    <div class="card-meta">${kicker(category)}
+      <button class="art-link" data-art="${card.image}" aria-label="${t('查看原始卡面', 'View original card')}">${t('查看原卡', 'View card')} ↗</button>
     </div>
+    <h3>${name}</h3>
     ${detail ? `<p>${detail}</p>` : ''}
+    <div class="amounts">${amounts}</div>
     ${knowledge ? `<div class="knowledge"><b>✦ ${t('想一想', 'Did you know?')}</b> ${knowledge}</div>` : ''}
     </div>${auto ? computerControls(endsGame) : primary(action, 'settle', p.role === 'pink', warning)}`;
 }
@@ -205,7 +201,9 @@ function renderEvent() {
     const title = state.turn === 1 ? t('从这里出发。', 'Let’s get started.') : t('下一步，会遇见什么？', 'What’s next?');
     return `<div class="draw-layout"><div>
       <div class="event-kicker">${t(`轮到 ${p.id}`, `Player ${p.id}`)} · ${roleName(p)}</div>
-      <h3>${title}</h3><p class="event-intro">${t('掷出骰子，沿路线前进。<br>根据落点抽卡，看看生活带来什么。', 'Roll the die to move along the board.<br>Draw a card or swap roles where you land.')}</p>
+      <h3>${title}</h3>
+      <p>${t('掷出骰子，沿路线前进。', 'Roll the die to move along the board.')}
+        <span>${t('根据落点抽卡，看看生活带来什么。', 'Draw a card or swap roles where you land.')}</span></p>
       </div><div class="welcome-cards" aria-hidden="true"><img src="./assets/backs/selfcare.png" alt=""><img src="./assets/backs/health.png" alt=""></div>
       </div>${primary(t('掷骰子', 'Roll the die'), 'roll', pink)}`;
   }
@@ -217,7 +215,7 @@ function renderEvent() {
       : t(`${subject}掷出 ${state.dice} 点。`, `${subject} rolled a ${state.dice}.`);
     return `<div class="draw-layout"><div>${kicker(category)}
       <h3>${t(`来到${deck}。`, `${subject} landed on ${deck}.`)}</h3>
-      <p>${move}<br>${auto ? t('电脑将从这里抽一张卡。', 'The computer will draw a card here.') : t('抽一张卡，阅读当前角色的情境。', `Draw a card and read what happens to ${roleName(p)}.`)}</p>
+      <p>${move}<span>${auto ? t('电脑将从这里抽一张卡。', 'The computer will draw a card here.') : t('抽一张卡，阅读当前角色的情境。', `Draw a card and read what happens to ${roleName(p)}.`)}</span></p>
       </div><img class="card-back" src="./assets/backs/${category}.png" alt="${t(`${deck}卡背`, `Back of a ${deck} card`)}"></div>
       ${primary(t(`抽取${deck}卡`, `Draw ${category === 'office' ? 'an' : 'a'} ${deck} card`), 'draw', pink)}`;
   }

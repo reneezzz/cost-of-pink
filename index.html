@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#faf3ec">
   <meta name="description" content="Cost of Pink，单人对电脑或同屏双人，体验日常生活中不同的经济条件。">
   <title data-en="Cost of Pink · Board Game">Cost of Pink · 粉红税桌游</title>
-  <link rel="stylesheet" href="./style.css?v=5">
+  <link rel="stylesheet" href="./style.css?v=6">
 </head>
 <body>
   <header class="site-header">
@@ -18,30 +18,32 @@
       <div class="language-switch" role="group" aria-label="界面语言" data-en-label="Language"></div>
     </nav>
   </header>
-  <main>
+  <main class="game-layout">
     <section class="board-panel" aria-label="游戏棋盘" data-en-label="Game board">
       <button id="board-zoom" class="icon-button board-zoom" aria-label="放大查看原始棋盘" data-en-label="Enlarge the original board">↗</button>
       <div class="board-wrap">
-        <svg id="board" viewBox="90 280 1100 1460" role="img" aria-label="从起点经 39 个情境格到终点的棋盘" data-en-label="Game board with 39 spaces between Start and Finish">
+        <svg id="board" viewBox="90 301 1100 1408" role="img" aria-label="从起点经 39 个情境格到终点的棋盘" data-en-label="Game board with 39 spaces between Start and Finish">
           <image href="./assets/board.png" width="1287" height="1819" />
           <g id="board-markers"></g>
         </svg>
       </div>
-      <div class="board-foot"><span data-en="↳ Follow the numbers · Land exactly on Finish">↳ 沿编号前进 · 恰好到达终点</span><span id="position-summary"></span></div>
     </section>
     <aside class="game-panel" aria-label="游戏操作" data-en-label="Game controls">
       <div class="players" id="players"></div>
-      <section class="turn-strip" aria-label="当前回合" data-en-label="Current turn"><div><span class="eyebrow" id="turn-number"></span><h2 id="turn-name"></h2></div><div id="dice" class="dice" role="img"></div></section>
-      <section id="event-panel" class="event-panel" aria-live="polite" aria-atomic="true"></section>
-      <a class="survey-link" id="survey-link" href="./survey.html">
-        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M8 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3M7 16h2"/>
-          <rect x="8" y="2" width="6" height="4" rx="1.5"/>
-          <path d="m11 15 1-4 7-7a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2l-7 7-4 1ZM17 6l3 3"/>
-        </svg>
-        <span data-en="Take the survey">进入问卷</span>
-      </a>
+      <div class="play-controls">
+        <section class="turn-strip" aria-label="当前回合" data-en-label="Current turn"><div><span class="eyebrow" id="turn-number"></span><h2 id="turn-name"></h2></div><div id="dice" class="dice" role="img"></div></section>
+        <section id="event-panel" class="event-panel" aria-live="polite" aria-atomic="true"></section>
+        <a class="survey-link" id="survey-link" href="./survey.html">
+          <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3M7 16h2"/>
+            <rect x="8" y="2" width="6" height="4" rx="1.5"/>
+            <path d="m11 15 1-4 7-7a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2l-7 7-4 1ZM17 6l3 3"/>
+          </svg>
+          <span data-en="Take the survey">进入问卷</span>
+        </a>
+      </div>
     </aside>
+    <div class="board-foot"><span data-en="↳ Follow the numbers · Land exactly on Finish">↳ 沿编号前进 · 恰好到达终点</span><span id="position-summary"></span></div>
   </main>
   <footer class="game-footer">
     <details class="history-panel">
@@ -89,6 +91,6 @@
   </dialog>
   <dialog id="art-dialog" class="art-dialog" aria-label="原始设计预览" data-en-label="Original artwork"><button class="close-dialog" data-close="art-dialog" aria-label="关闭预览" data-en-label="Close preview">×</button><img id="art-preview" src="./assets/board.png" alt=""></dialog>
   <div class="toast" id="toast" role="status" hidden></div>
-  <script type="module" src="./app.js?v=5"></script>
+  <script type="module" src="./app.js?v=6"></script>
 </body>
 </html>
