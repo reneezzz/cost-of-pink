@@ -4,24 +4,63 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf3ec">
-  <title data-en="Cost of Pink · Survey">Cost of Pink · 游戏问卷</title>
+  <meta name="referrer" content="no-referrer">
+  <title data-en="Cost of Pink · Post-game survey">Cost of Pink 玩后问卷</title>
   <link rel="stylesheet" href="./style.css?v=6">
+  <link rel="stylesheet" href="./survey.css?v=1">
 </head>
-<body>
+<body class="survey">
   <header class="site-header">
-    <a class="wordmark" href="./" aria-label="Cost of Pink 首页" data-en-label="Cost of Pink home">Cost of Pink<span data-en="The Pink Tax Game">粉红税桌游</span></a>
-    <div class="language-switch" role="group" aria-label="界面语言" data-en-label="Language"></div>
+    <a class="wordmark" href="./" aria-label="Cost of Pink 首页" data-en-label="Cost of Pink home">Cost of Pink</a>
+    <div class="survey-tools">
+      <a class="return-game back-link" href="./"><span aria-hidden="true">←</span><span data-en="Back to game">返回游戏</span></a>
+      <div class="language-switch" role="group" aria-label="界面语言" data-en-label="Language"></div>
+    </div>
   </header>
-  <main class="survey-page">
-    <section aria-labelledby="survey-title">
-      <h1 id="survey-title" data-en="Game survey">游戏问卷</h1>
-      <p data-en="The survey isn’t open yet.">问卷暂未开放。</p>
-      <a href="./" class="return-game" data-en="Back to game">返回游戏</a>
+  <main class="survey-shell">
+    <div class="survey-intro">
+      <div>
+        <h1 id="survey-title" data-en="Post-game survey">玩后问卷</h1>
+        <p data-en="Please share your own experience. There are no right or wrong answers.">请按自己的感受回答，没有标准答案。</p>
+      </div>
+      <div class="survey-art" aria-hidden="true">
+        <svg viewBox="0 0 212 104" fill="none">
+          <path d="M14 82c12-33 47 2 72-16s67 41 117-14" stroke="#9c95bd" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="3 6"/>
+          <path d="M32 14q2 16 16 17-14 2-16 18-2-16-16-18 14-1 16-17M183 10q1 10 11 11-10 1-11 11-1-10-11-11 10-1 11-11" fill="#f4bd66"/>
+          <g transform="translate(69 30) rotate(-14)" stroke="#384781" stroke-width="1.6" stroke-linejoin="round">
+            <path d="M0 1 11-5h32l-9 7z" fill="#fff6e8"/>
+            <path d="m34 2 9-7v31l-9 9z" fill="#ecc5dc"/>
+            <rect y="1" width="34" height="34" rx="4" fill="#fffdf9"/>
+            <g fill="#384781" stroke="none"><circle cx="9" cy="10" r="3"/><circle cx="25" cy="10" r="3"/><circle cx="9" cy="26" r="3"/><circle cx="25" cy="26" r="3"/></g>
+          </g>
+        </svg>
+        <img src="./assets/tokens/blue.png" alt="">
+        <img src="./assets/tokens/pink.png" alt="">
+      </div>
+    </div>
+    <div id="loading" role="status">正在加载问卷… / Loading survey…</div>
+    <noscript>请启用 JavaScript 后再填写。 / Please enable JavaScript to take the survey.</noscript>
+    <form id="survey-form" aria-labelledby="survey-title" autocomplete="off" method="post" novalidate hidden>
+      <nav id="survey-steps" aria-label="问卷进度" data-en-label="Survey progress"></nav>
+      <div id="questions"></div>
+      <p class="submission-note" hidden data-en="Your game history and player names aren’t included. Please leave out personal details.">提交时不会附带游戏记录或玩家姓名。请勿在回答中填写个人信息。</p>
+      <p id="submit-error" role="alert" hidden></p>
+      <div class="survey-actions">
+        <button id="previous" type="button" class="back-link"><span aria-hidden="true">←</span><span data-en="Previous">上一页</span></button>
+        <span id="page-count"></span>
+        <button id="continue" class="survey-primary" type="submit">
+          <span id="action-label"></span><span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </form>
+    <section id="thank-you" class="survey-card" aria-labelledby="thanks-title" hidden>
+      <div class="done-mark" aria-hidden="true">✓</div>
+      <h2 id="thanks-title" tabindex="-1" data-en="Thank you for playing!">谢谢你的分享！</h2>
+      <p data-en="We’ve received your answers.">我们已收到你的问卷。</p>
+      <a class="return-game survey-primary" href="./" data-en="Back to game">返回游戏</a>
+      <button id="another" class="back-link" type="button" data-en="Start a new survey for another player">请另一位玩家填写</button>
     </section>
   </main>
-  <script type="module">
-    import { initLanguage } from './language.js';
-    initLanguage();
-  </script>
+  <script type="module" src="./survey.js?v=1"></script>
 </body>
 </html>
