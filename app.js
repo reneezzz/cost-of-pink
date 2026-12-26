@@ -172,8 +172,8 @@ function renderCard(p, category) {
       ? t(`当前余额 $${p.balance}，不足以支付 $${-amount}。`, `You have $${p.balance} and need $${-amount}. `)
       : t('支付后余额将为 $0。', 'This payment will leave you with $0. ');
     warning = auto
-      ? `<p>${t('结算后电脑余额将为零，本局结束。', 'The computer will run out of money and the game will end.')}</p>`
-      : `<p style="margin-top:10px">${reason}${t('按规则，本次结算会结束对局。', 'Confirming will end the game.')}</p>`;
+      ? `<p class="payment-warning">${t('结算后电脑余额将为零，本局结束。', 'The computer will run out of money and the game will end.')}</p>`
+      : `<p class="payment-warning">${reason}${t('按规则，本次结算会结束对局。', 'Confirming will end the game.')}</p>`;
   }
   const action = amount > 0 ? t(`确认，领取 $${amount}`, `Collect $${amount}`)
     : amount < 0 ? t(`确认，支付 $${-amount}`, `Pay $${-amount}`)
