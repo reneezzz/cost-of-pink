@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <title data-en="Cost of Pink · Post-game survey">Cost of Pink 玩后问卷</title>
   <link rel="stylesheet" href="./style.css?v=6">
-  <link rel="stylesheet" href="./survey.css?v=1">
+  <link rel="stylesheet" href="./survey.css?v=2">
 </head>
 <body class="survey">
   <header class="site-header">
@@ -21,7 +21,7 @@
     <div class="survey-intro">
       <div>
         <h1 id="survey-title" data-en="Post-game survey">玩后问卷</h1>
-        <p data-en="Please share your own experience. There are no right or wrong answers.">请按自己的感受回答，没有标准答案。</p>
+        <p data-en="Please answer based on the game you just played. There are no right or wrong answers, and you don’t need to agree with any views expressed in the game. A sentence or two is enough for each written answer.">请按你刚才的实际游戏体验回答，不需要给出标准答案，也不需要同意游戏表达的任何观点。简答题写一两句话就好。</p>
       </div>
       <div class="survey-art" aria-hidden="true">
         <svg viewBox="0 0 212 104" fill="none">
@@ -43,7 +43,7 @@
     <form id="survey-form" aria-labelledby="survey-title" autocomplete="off" method="post" novalidate hidden>
       <nav id="survey-steps" aria-label="问卷进度" data-en-label="Survey progress"></nav>
       <div id="questions"></div>
-      <p class="submission-note" hidden data-en="Your game history and player names aren’t included. Please leave out personal details.">提交时不会附带游戏记录或玩家姓名。请勿在回答中填写个人信息。</p>
+      <p class="submission-note" hidden data-en="Your response includes your nickname, answers, survey language and submission time. It does not include your game history or IP address. The hosting services may log IP addresses separately.">答卷包含昵称、回答、问卷语言和提交时间，不附带游戏记录或 IP 地址。网站和数据库服务商可能在访问日志中另行记录 IP 地址。</p>
       <p id="submit-error" role="alert" hidden></p>
       <div class="survey-actions">
         <button id="previous" type="button" class="back-link"><span aria-hidden="true">←</span><span data-en="Previous">上一页</span></button>
@@ -61,6 +61,6 @@
       <button id="another" class="back-link" type="button" data-en="Start a new survey for another player">请另一位玩家填写</button>
     </section>
   </main>
-  <script type="module" src="./survey.js?v=1"></script>
+  <script type="module" src="./survey.js?v=2"></script>
 </body>
 </html>

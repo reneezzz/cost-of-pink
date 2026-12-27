@@ -1,6 +1,6 @@
 import { initLanguage, lang, t } from './language.js';
-import { pages, questions, normalize, invalidFields, applies, maxLength } from './survey-data.js?v=1';
-import { createSubmission } from './survey-submit.js?v=1';
+import { pages, questions, normalize, invalidFields, applies, required, optionsFor, maxLength, nicknameLength } from './survey-data.js?v=2';
+import { createSubmission } from './survey-submit.js?v=2';
 
 const $ = id => document.getElementById(id);
 const form = $('survey-form');
@@ -10,6 +10,7 @@ const submitError = $('submit-error');
 const last = pages.length - 1;
 let current = 0;
 let sending = false;
+let showComment = false;
 let submit = createSubmission();
 
 function element(tag, className, copy) {
@@ -32,61 +33,71 @@ function makeQuestion(q) {
     number.textContent = q.number;
     prompt.append(number);
   }
-  prompt.append(element('span', 'label-text', q.label),
-    q.required ? element('span', 'tag required', ['必答', 'Required']) : element('span', 'tag', ['选答', 'Optional']));
+  const tag = element('span', 'tag');
+  prompt.append(element('span', 'label-text', q.label), tag);
   label.append(prompt);
   field.append(label);
 
-  const error = element('p', 'question-error', q.options
-    ? ['请选择一个选项。', 'Please choose an option.']
+  const error = element('p', 'question-error', q.multiple
+    ? ['请至少选择一项。', 'Please select at least one option.']
+    : q.options ? ['请选择一个选项。', 'Please choose an option.']
+    : q.short ? ['请输入昵称。', 'Please enter a nickname.']
     : ['请填写你的回答。', 'Please write a response.']);
   error.id = 'error-' + q.key;
   error.setAttribute('role', 'alert');
   error.hidden = true;
+  const describedBy = [error.id];
+  if (q.hint) {
+    const hint = element('p', 'question-hint', q.hint);
+    hint.id = 'hint-' + q.key;
+    field.append(hint);
+    describedBy.unshift(hint.id);
+  }
   if (q.options) {
     const list = element('div', q.compact ? 'choice-list compact' : 'choice-list');
     for (const [value, zh, en] of q.options) {
       const option = element('label', 'choice');
-      const radio = element('input');
-      radio.type = 'radio';
-      radio.name = q.key;
-      radio.value = value;
-      radio.required = !!q.required;
-      radio.setAttribute('aria-describedby', error.id);
-      option.append(radio, element('span', '', [zh, en]));
+      const input = element('input');
+      input.type = q.multiple ? 'checkbox' : 'radio';
+      input.name = q.key;
+      input.value = value;
+      input.required = !q.multiple && !!q.required;
+      input.setAttribute('aria-describedby', describedBy.join(' '));
+      option.append(input, element('span', '', [zh, en]));
       list.append(option);
     }
     field.append(list);
-    if (!q.required) {
-      const clear = element('button', 'clear', ['清除选择', 'Clear selection']);
-      clear.type = 'button';
-      clear.disabled = true;
-      clear.addEventListener('click', () => {
-        for (const radio of list.querySelectorAll('input')) radio.checked = false;
-        list.querySelector('input').focus({ preventScroll: true });
-        updateFields();
-      });
-      label.append(clear);
-    }
   } else {
-    const textarea = element('textarea');
-    textarea.name = textarea.id = q.key;
-    textarea.rows = 3;
-    textarea.maxLength = maxLength;
-    textarea.required = !!q.required;
-    textarea.setAttribute('aria-describedby', error.id);
+    const input = element(q.short ? 'input' : 'textarea', 'written-answer');
+    input.name = input.id = q.key;
+    if (q.short) {
+      input.type = 'text';
+      input.autocomplete = 'off';
+      input.autocapitalize = 'off';
+    } else input.rows = 3;
+    input.maxLength = q.short ? nicknameLength : maxLength;
+    input.setAttribute('aria-describedby', describedBy.join(' '));
     label.htmlFor = q.key;
     const count = element('small', 'length-hint');
     count.hidden = true;
-    textarea.addEventListener('input', () => {
-      count.hidden = textarea.value.length < maxLength - 200;
-      count.textContent = textarea.value.length + ' / ' + maxLength;
+    input.addEventListener('input', () => {
+      count.hidden = input.value.length < input.maxLength - (q.short ? 10 : 200);
+      count.textContent = input.value.length + ' / ' + input.maxLength;
     });
-    field.append(textarea, count);
+    field.append(input, count);
   }
   field.append(error);
   return field;
 }
+
+const addComment = element('button', 'add-comment', ['＋ 补充说明（选答）', '+ Add a comment (optional)']);
+addComment.type = 'button';
+addComment.setAttribute('aria-controls', 'field-q6_comment');
+addComment.addEventListener('click', () => {
+  showComment = true;
+  updateFields();
+  $('q6_comment').focus();
+});
 
 const sections = pages.map((page, index) => {
   const step = element('button');
@@ -106,10 +117,11 @@ const sections = pages.map((page, index) => {
   section.append(heading);
   let card;
   for (const q of page.questions) {
-    if (q.number || q.key === 'other_feedback') {
+    if (q.number || q.ownCard) {
       card = element('div', 'survey-card');
       section.append(card);
     }
+    if (q.expandable) card.append(addComment);
     card.append(makeQuestion(q));
   }
   questionArea.append(section);
@@ -117,7 +129,12 @@ const sections = pages.map((page, index) => {
 });
 
 function answers() {
-  return Object.fromEntries(new FormData(form));
+  const values = new FormData(form);
+  const data = Object.fromEntries(values);
+  for (const q of questions) {
+    if (q.multiple) data[q.key] = values.getAll(q.key);
+  }
+  return { ...data, showComment };
 }
 
 function markInvalid(q, invalid) {
@@ -132,13 +149,32 @@ function markInvalid(q, invalid) {
 
 function updateFields() {
   const data = answers();
+  addComment.hidden = !data.q6_shift || data.q6_shift === 'other' || showComment;
   for (const q of questions) {
     const field = $('field-' + q.key);
-    if (q.showFor) {
-      field.hidden = !applies(q, data);
-      field.querySelector('textarea').disabled = field.hidden;
+    field.hidden = !applies(q, data);
+    const mustAnswer = required(q, data);
+    const tag = field.querySelector('.tag');
+    tag.classList.toggle('required', mustAnswer);
+    const copy = q.multiple ? t('多选 · 必答', 'Select all that apply · Required')
+      : mustAnswer ? t('必答', 'Required') : t('选答', 'Optional');
+    if (tag.textContent !== copy) tag.textContent = copy;
+    if (q.options) {
+      const allowed = optionsFor(q, data).map(([code]) => code);
+      for (const input of field.querySelectorAll('input')) {
+        const hide = field.hidden || !allowed.includes(input.value);
+        input.closest('label').hidden = hide;
+        input.disabled = hide;
+        if (hide) {
+          input.checked = false;
+          if (data[q.key] === input.value) delete data[q.key];
+        }
+      }
+    } else {
+      const input = $(q.key);
+      input.disabled = field.hidden;
+      input.required = mustAnswer && !field.hidden;
     }
-    if (q.options && !q.required) field.querySelector('.clear').disabled = !data[q.key];
     if (field.classList.contains('invalid') && !invalidFields(data, [q]).length) markInvalid(q, false);
   }
 }
@@ -148,9 +184,11 @@ function updateCopy() {
   $('action-label').textContent = sending ? t('提交中…', 'Sending…')
     : current !== last ? t('下一页', 'Next') : t('提交问卷', 'Submit');
   submitError.textContent = t('未能确认提交。回答仍在此页面，请检查网络后重试。', 'We couldn’t confirm your submission. Your answers are still here. Check your connection and try again.');
-  for (const input of form.querySelectorAll('textarea')) {
-    input.placeholder = t('写下你的回答…', 'Write your answer…');
+  for (const q of questions) {
+    if (q.options) continue;
+    $(q.key).placeholder = q.placeholder ? t(...q.placeholder) : t('写下你的回答…', 'Write your answer…');
   }
+  updateFields();
 }
 
 function showPage(index, moveFocus = true) {
@@ -167,7 +205,6 @@ function showPage(index, moveFocus = true) {
   form.querySelector('.submission-note').hidden = index !== last;
   submitError.hidden = true;
   updateCopy();
-  updateFields();
   if (moveFocus) {
     window.scrollTo(0, 0);
     sections[index].querySelector('h2').focus({ preventScroll: true });
@@ -182,7 +219,7 @@ function checkPage() {
   for (const q of errors) markInvalid(q, true);
   const field = $('field-' + errors[0].key);
   field.scrollIntoView({ block: 'center' });
-  field.querySelector('input,textarea').focus({ preventScroll: true });
+  field.querySelector('input:enabled,textarea:enabled').focus({ preventScroll: true });
   return false;
 }
 
@@ -196,6 +233,7 @@ function setSending(busy) {
 
 function finish() {
   form.reset();
+  showComment = false;
   submit = createSubmission();
   form.hidden = true;
   document.querySelector('.survey-intro').hidden = true;
@@ -225,7 +263,10 @@ form.addEventListener('submit', async event => {
   }
 });
 
-form.addEventListener('input', updateFields);
+form.addEventListener('input', event => {
+  if (event.target.name === 'q6_shift' && event.target.value === 'other') showComment = false;
+  updateFields();
+});
 $('previous').addEventListener('click', () => { if (current && !sending) showPage(current - 1); });
 $('another').addEventListener('click', () => {
   form.reset();
@@ -236,7 +277,7 @@ $('another').addEventListener('click', () => {
   showPage(0);
 });
 window.addEventListener('beforeunload', event => {
-  if (sending || (!form.hidden && Object.values(answers()).some(value => value.trim()))) {
+  if (sending || (!form.hidden && [...new FormData(form).values()].some(value => value.trim()))) {
     event.preventDefault();
     event.returnValue = true;
   }

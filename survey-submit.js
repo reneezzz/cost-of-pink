@@ -1,5 +1,5 @@
 // Supabase's publishable browser key carries no admin privileges. See survey.sql.
-const endpoint = 'https://qihzhstdpunrhnknnbyz.supabase.co/rest/v1/survey_responses';
+const endpoint = 'https://qihzhstdpunrhnknnbyz.supabase.co/rest/v1/survey_responses_v2';
 const publishableKey = 'sb_publishable_s-xjQcmz-ptxPqFX0xj6hg_Urm4rkRx';
 
 // Reuse the same anonymous response ID if a connection drops after an insert.
